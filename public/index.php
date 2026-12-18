@@ -8,6 +8,74 @@ use App\Database;
 
 Flight::set('flight.views.path', __DIR__ . '/../views');
 
+
+
+// Vérifie qu'une date AAAA-MM-JJ existe vraiment (le 2026-02-30 est refusé)
+function dateValide($texte)
+{
+    $d = DateTime::createFromFormat('!Y-m-d', $texte);
+    if ($d === false || $d->format('Y-m-d') !== $texte) {
+        return false;
+    }
+    return true;
+}
+
+// Retourne le message du premier refus, ou null si tout est correct.
+function controlerReservation($pdo, $client, $menu, $couverts, $dateDebut, $dateFin, $dateJour)
+{
+    // ---------- R1 : saisies correctes ----------
+    if (mb_strlen($client) < 1 || mb_strlen($client) > 40) {
+        return "R1 : le nom du client doit avoir de 1 à 40 caractères.";
+    }
+    if (!preg_match('/^[0-9]{1,3}$/', $couverts) || (int)$couverts < 1 || (int)$couverts > 50) {
+        return "R1 : les couverts par jour doivent être un entier de 1 à 50.";
+    }
+    $couverts = (int)$couverts;
+
+    $req = $pdo->prepare('SELECT prix FROM menus WHERE code = ?');
+    $req->execute([$menu]);
+    if ($req->fetch() === false) {
+        return "R1 : ce menu n'existe pas.";
+    }
+
+    if (!dateValide($dateDebut) || !dateValide($dateFin)) {
+        return "R2 : les dates doivent être au format AAAA-MM-JJ et exister.";
+    }
+    if ($dateFin < $dateDebut) {
+        return "R2 : la date de fin ne peut pas être avant la date de début.";
+    }
+    $nbJours = (new DateTime($dateDebut))->diff(new DateTime($dateFin))->days + 1;
+    if ($nbJours > 5) {
+        return "R2 : la durée est de 5 jours au maximum.";
+    }
+
+    if (!dateValide($dateJour)) {
+        return "R3 : la date du jour est invalide.";
+    }
+    $minimum = (new DateTime($dateJour))->modify('+2 days')->format('Y-m-d');
+    if ($dateDebut < $minimum) {
+        return "R3 : le premier jour doit être au moins 2 jours après la date du jour.";
+    }
+
+    $jour = new DateTime($dateDebut);
+    for ($i = 0; $i < $nbJours; $i++) {
+        $texteJour = $jour->format('Y-m-d');
+        $req = $pdo->prepare("SELECT COALESCE(SUM(couverts), 0) FROM reservations
+                              WHERE statut = 'confirmee' AND date_debut <= ? AND date_fin >= ?");
+        $req->execute([$texteJour, $texteJour]);
+        $dejaReserves = (int)$req->fetchColumn();
+        if ($dejaReserves + $couverts > 120) {
+            return "R4 : plus assez de places le $texteJour (déjà $dejaReserves couverts, maximum 120).";
+        }
+        $jour->modify('+1 day');
+    }
+
+    return null; // tout est correct
+}
+
+
+
+
 Flight::route('GET /', function () {
     $pdo = Database::connexion();
 
@@ -39,14 +107,29 @@ Flight::route('POST /reserver', function () {
     $donnees = Flight::request()->data->getData();
 
     $client    = trim($donnees['client'] ?? '');
-    $menu      = $donnees['menu'] ?? '';
-    $couverts  = $donnees['couverts'] ?? '';
-    $dateDebut = $donnees['date_debut'] ?? '';
-    $dateFin   = $donnees['date_fin'] ?? '';
-    $dateJour  = $donnees['date_jour'] ?? '';
+    $menu      = trim($donnees['menu'] ?? '');
+    $couverts  = trim($donnees['couverts'] ?? '');
+    $dateDebut = trim($donnees['date_debut'] ?? '');
+    $dateFin   = trim($donnees['date_fin'] ?? '');
+    $dateJour  = trim($donnees['date_jour'] ?? '');
 
-  
     $pdo = Database::connexion();
+
+    // Valeurs à remettre dans le formulaire en cas de refus
+    $saisie = [
+        'client' => $client,
+        'menu' => $menu,
+        'couverts' => $couverts,
+        'date_debut' => $dateDebut,
+        'date_fin' => $dateFin,
+    ];
+
+    $erreur = controlerReservation($pdo, $client, $menu, $couverts, $dateDebut, $dateFin, $dateJour);
+    if ($erreur !== null) {
+        afficherAccueil($erreur, 'erreur', $saisie, $dateJour);
+        return;
+    }
+
     $stmt = $pdo->prepare(
         'INSERT INTO reservations
             (client, menu, couverts, date_debut, date_fin, montant, statut, date_reservation)
@@ -67,4 +150,5 @@ Flight::route('POST /reserver', function () {
 
     afficherAccueil("Réservation n° $id enregistrée pour $client.", 'succes', [], $dateJour);
 });
+
 Flight::start();

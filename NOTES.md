@@ -4,11 +4,11 @@
 
 | | Nom et prénom | Numéro d'étudiant | Identifiant GitHub ou GitLab |
 |---|---|---|---|
-| Étudiant A | | ETU | |
-| Étudiant B | | ETU | |
+| Étudiant A | ANDRIAMAMPANDRY Tsiky Oceane | ETU4904 | oceane77-coder |
+| Étudiant B | RAMILIJAONA Harindranto Koloina| ETU5031 | ramilijaonakoloina-blip |
 
 Adresse du dépôt public : 
-
+https://github.com/oceane77-coder/cantine-s3-ANDRIAMAMPANDRY-RAMILIJAONA.git
 ---
 
 ## Aide-mémoire

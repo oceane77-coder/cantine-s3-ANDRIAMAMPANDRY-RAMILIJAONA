@@ -88,9 +88,9 @@ Cherchez une méthode avec `intdiv` ou avec `%` (le reste de la division), puis 
 
 ### Niveau 1
 
-1. 
-2. 
-3. 
+  1. Les controles du navigateur peuvent etre contournes et le serveur recoit toujours du texte. Il faut donc reverifier chaque valeur en PHP, sinon on pourrait enregistrer des donnees fausses.
+1. Elle est appliquee dans la regle R4, dans la requete SQL qui contient `statut = 'confirmee'`. Si on l oubliait, Mme Hanta verraiy des refus "plus assez de places2 alors qu'il reste de la place, et elle perdrait des clients.
+2. UN ordre fixe donne toujours le meme message: seul le 1er refus s affiche
 
 ### Niveau 2
 

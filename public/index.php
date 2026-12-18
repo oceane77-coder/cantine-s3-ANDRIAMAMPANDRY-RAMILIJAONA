@@ -10,7 +10,6 @@ Flight::set('flight.views.path', __DIR__ . '/../views');
 
 
 
-// Vérifie qu'une date AAAA-MM-JJ existe vraiment (le 2026-02-30 est refusé)
 function dateValide($texte)
 {
     $d = DateTime::createFromFormat('!Y-m-d', $texte);
@@ -20,10 +19,8 @@ function dateValide($texte)
     return true;
 }
 
-// Retourne le message du premier refus, ou null si tout est correct.
 function controlerReservation($pdo, $client, $menu, $couverts, $dateDebut, $dateFin, $dateJour)
 {
-    // ---------- R1 : saisies correctes ----------
     if (mb_strlen($client) < 1 || mb_strlen($client) > 40) {
         return "R1 : le nom du client doit avoir de 1 à 40 caractères.";
     }
@@ -70,7 +67,7 @@ function controlerReservation($pdo, $client, $menu, $couverts, $dateDebut, $date
         $jour->modify('+1 day');
     }
 
-    return null; // tout est correct
+    return null; 
 }
 
 
@@ -115,7 +112,6 @@ Flight::route('POST /reserver', function () {
 
     $pdo = Database::connexion();
 
-    // Valeurs à remettre dans le formulaire en cas de refus
     $saisie = [
         'client' => $client,
         'menu' => $menu,
